@@ -56,6 +56,10 @@ render=function(){
  }
  const calendar=document.querySelector('#page-calendar h3.heading');
  if(calendar&&/Mapa de (119|105) dias/.test(calendar.textContent))calendar.textContent='Mapa de 83 dias';
+ const qs=E('qualityStats');
+ if(qs)qs.innerHTML='<div class="quality-summary"><div><small>OFICINAS PROGRAMADAS</small><strong>30</strong><small>22 prioritárias + 8 complementares; só contam com produção</small></div><div><small>DISCURSIVAS A/B</small><strong>85</strong><small>Avulsas, mais 40 nos simulados</small></div><div><small>SIMULADOS</small><strong>10</strong><small>5 horas cada, com pacotes verificados</small></div><div><small>CARGA PROGRAMADA</small><strong>227h</strong><small>01/12/2026 a 21/02/2027</small></div></div>';
+ const notice=E('qualitySlots')?.querySelector('.notice');
+ if(notice)notice.innerHTML='<b>Agenda de 83 dias: 227 horas.</b> As correções e reescritas estão dentro das missões de cada dia. Não somar cargas de 105/119 dias. Peças, questões e simulados exigem texto produzido e fonte identificada.';
  for(const el of document.querySelectorAll('#page-theory .notice,#page-quality .notice')){
   if(el.textContent.includes('105 dias'))el.textContent=el.textContent.replaceAll('105 dias','83 dias');
   if(el.textContent.includes('300 horas'))el.textContent=el.textContent.replaceAll('300 horas','227 horas');

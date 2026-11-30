@@ -5,7 +5,7 @@
 */
 (function(){
 const TARGET='2.3-105',ACTIVE_KEY='ascendPlanSelected',PLAN_KEY='ascendOab48Plan105_v23',PREBACKUP='ascendOab48V3_Backup_105_20261109';
-const initialSchema=()=>plan?.schema_version===TARGET;
+const initialSchema=()=>['2.3-105','2.4-83'].includes(plan?.schema_version);
 const I=id=>document.getElementById(id);
 const ns=v=>safe(String(v??''));
 function validate(data){
@@ -40,10 +40,9 @@ function validate(data){
 }
 function statusPanel(){
  const info=I('plan105Info');if(!info)return;
- const active=initialSchema();
- const saved=localStorage.getItem(PLAN_KEY);
- info.innerHTML=active?'<b>VIGENTE: 105 dias (09/11/2026–21/02/2027) • 300 horas.</b> Backup dos 119 dias preservado. As atividades com enunciado pendente permanecerão bloqueadas até receber fonte identificada.'
- :'<b>VIGENTE: 119 dias (histórico V2.1).</b> '+(saved?'A agenda de 105 dias já está armazenada. Selecione o botão de ativação para voltar a ela.':'Para ativar a agenda revisada, selecione o arquivo JSON de 105 dias fornecido na conversa. É uma operação única neste navegador.');
+ const active=initialSchema(),saved=localStorage.getItem(PLAN_KEY);
+ info.innerHTML=active?'<b>VIGENTE: '+plan.days.length+' dias ('+plan.date_start+' a '+plan.date_training_end+') · '+plan.targets.planned_hours+' horas.</b> Histórico, XP e dados locais anteriores mantidos. Fontes pendentes exigem vínculo do enunciado.'
+ :'<b>VIGENTE: 119 dias (histórico).</b> '+(saved?'O cronograma 105 dias ainda está armazenado.':'Para a agenda de 105 dias, importe o JSON original.')+' A agenda integrada de 83 dias está disponível para ativação.';
  I('restorePlan119').disabled=!active;
 }
 function countPlan(){
@@ -51,29 +50,29 @@ function countPlan(){
  const activeM=plan.missions;
  const validated=activeM.filter(m=>state.missions[m.id]?.validated===true).length;
  const pieces=activeM.filter(m=>m.type==='treino_guiado_peca'&&state.missions[m.id]?.validated===true&&state.missions[m.id]?.is_full_piece===true).length;
- const simGrades=(state.grades||[]).filter(g=>g.type==='Simulado'&&g.confirmed&&g.complete&&g.is_full_piece&&g.plan_schema===TARGET);
+ const simGrades=(state.grades||[]).filter(g=>g.type==='Simulado'&&g.confirmed&&g.complete&&g.is_full_piece&&g.plan_schema===plan.schema_version);
  const sims=new Set(simGrades.map(g=>g.simId||g.topic)).size;
  const disc=activeM.filter(m=>m.type==='discursiva'&&state.missions[m.id]?.validated===true).length+4*sims;
  setText('statMissions',validated+' / '+activeM.length);
  setText('statPieces',(pieces+sims)+' / 40');
  setText('statQuestions',disc+' / 125');
  setText('statSims',sims+' / 10');
- setText('heroDays','Dia '+Math.max(0,plan.days.findIndex(d=>d.date===today())+1)+' / 105');
+ setText('heroDays','Dia '+Math.max(0,plan.days.findIndex(d=>d.date===today())+1)+' / '+plan.days.length);
  const now=Math.max(0,plan.days.findIndex(d=>d.date===today())+1);
- I('seasonBar').style.width=Math.min(100,now/105*100)+'%';
+ I('seasonBar').style.width=Math.min(100,now/plan.days.length*100)+'%';
  const objective=document.querySelector('.statsline span');
  // Static legacy season text is updated only when a 105-day plan is active.
  for(const e of document.querySelectorAll('.statsline span')){
   if(e.textContent?.includes('26/10/2026 – 21/02/2027'))e.textContent='09/11/2026 – 21/02/2027';
  }
  const nav=document.querySelector('[data-page="calendar"] .nav-text');
- if(nav)nav.textContent='105 dias';
+ if(nav)nav.textContent=plan.days.length+' dias';
  for(const e of document.querySelectorAll('#page-calendar h3, #page-theory .notice')){
-  if(e.textContent?.includes('Mapa de 119 dias'))e.textContent='Mapa de 105 dias';
-  if(e.textContent?.includes('335 horas totais'))e.textContent='Na reprogramação de 105 dias, e-books e slides já estão incluídos nas 300 horas totais, sem carga adicional. Registre as páginas efetivamente estudadas.';
+  if(e.textContent?.includes('Mapa de 119 dias'))e.textContent='Mapa de '+plan.days.length+' dias';
+  if(e.textContent?.includes('335 horas totais'))e.textContent='Na reprogramação de '+plan.days.length+' dias, e-books e slides já estão incluídos nas '+plan.targets.planned_hours+' horas totais.';
  }
  const txt=I('dataStatus');
- if(txt)txt.textContent='PLANO VIGENTE: OAB 48 — 105 dias · 300 horas · 276 atividades · '+validated+' validadas nesta temporada. Histórico V2.1 e XP mantidos. Não presume enunciados inexistentes.';
+ if(txt)txt.textContent='PLANO VIGENTE: OAB 48 — '+plan.days.length+' dias · '+plan.targets.planned_hours+' horas · '+plan.missions.length+' atividades · '+validated+' validadas nesta temporada. Histórico V2.1 e XP mantidos. Não presume enunciados inexistentes.';
 }
 function auditStats(){
  if(!initialSchema())return;
@@ -82,8 +81,8 @@ function auditStats(){
  const missingOffice=failed.filter(m=>m.type==='treino_guiado_peca').length;
  const missingSim=failed.filter(m=>m.type==='simulado_completo').length;
  const el=I('plan105Banner');
- if(el)el.innerHTML='<div class="notice plan105-status"><b>OAB 48 · 105 DIAS · 300 HORAS · 09/11 → 21/02</b>'
-  +'<p>30 oficinas (22 prioritárias + 8 complementares) · 85 discursivas avulsas · 10 simulados de cinco horas · 15 sábados protegidos.</p>'
+ if(el)el.innerHTML='<div class="notice plan105-status"><b>OAB 48 · '+plan.days.length+' DIAS · '+plan.targets.planned_hours+' HORAS · '+plan.date_start+' → '+plan.date_training_end+'</b>'
+  +'<p>30 oficinas (22 prioritárias + 8 complementares) · 85 discursivas avulsas · 10 simulados de cinco horas · '+(plan.days.length===83?12:15)+' sábados protegidos.</p>'
   +'<p class="muted small">Fontes ainda a vincular: <b>'+missingDisc+' discursivas avulsas</b>, <b>'+missingOffice+' oficinas</b> e <b>'+missingSim+' pacotes de simulado</b> (40 questões-surpresa). Essas reservas não serão contabilizadas como produzidas sem enunciados reais. Para vincular, acesse Correção e prioridades.</p></div>';
  const destination=I('qualitySlots');if(destination){
   destination.innerHTML+='<div class="item plan105-binding"><b>Enunciados pendentes — vinculação segura</b><p class="muted small">A planilha indica o tema, mas não contém o enunciado para '+missingDisc+' questões. Você pode selecionar um Q-ID existente e confirmar sua origem antes de estudar. Isso não atribui nota nem considera o caso inédito automaticamente.</p>'
@@ -136,7 +135,7 @@ recordGrade=function(e){
  previousGrade(e);
  if(initialSchema()&&state.grades.length>before){
   const grade=state.grades.at(-1);
-  grade.plan_schema=TARGET;save();render();
+  grade.plan_schema=plan.schema_version;save();render();
  }
 };
 function events(){

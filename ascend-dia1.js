@@ -17,7 +17,7 @@ const cases=[
 ];
 const srcEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function draft(){
- const key=plan?.schema_version==='2.3-105'?'diagnostico105Draft':'diagnosticoDia1Draft';
+ const key=plan?.schema_version==='2.4-83'?'diagnostico83Draft':plan?.schema_version==='2.3-105'?'diagnostico105Draft':'diagnosticoDia1Draft';
  if(!state[key]||typeof state[key]!=='object')state[key]={};return state[key];
 }
 function validAttempt(a){return Boolean((a?.phase||a?.piece||a?.doubt||'').trim())&&['0','1','2'].includes(String(a?.confidence??''))}

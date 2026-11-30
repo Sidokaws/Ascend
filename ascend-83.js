@@ -51,6 +51,11 @@ render=function(){
  if(plan?.schema_version!=='2.4-83')return;
  const info=E('plan105Info');
  if(info)info.innerHTML='<b>VIGENTE: cronograma integrado de 83 dias, 01/12 a 21/02, 227 horas.</b> Os outros planos e o histórico continuam preservados. Enunciados pendentes precisam ser vinculados antes da atividade.';
+ for(const el of document.querySelectorAll('#page-dashboard .statsline span')){
+  if(/(?:26\/10\/2026|09\/11\/2026)/.test(el.textContent||''))el.textContent='01/12/2026 – 21/02/2027';
+ }
+ const calendar=document.querySelector('#page-calendar h3.heading');
+ if(calendar&&/Mapa de (119|105) dias/.test(calendar.textContent))calendar.textContent='Mapa de 83 dias';
  for(const el of document.querySelectorAll('#page-theory .notice,#page-quality .notice')){
   if(el.textContent.includes('105 dias'))el.textContent=el.textContent.replaceAll('105 dias','83 dias');
   if(el.textContent.includes('300 horas'))el.textContent=el.textContent.replaceAll('300 horas','227 horas');

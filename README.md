@@ -1,3 +1,17 @@
+# SYSTEM // ASCEND — OAB 48 | Reprogramação 01/12/2026 (83 dias)
+
+**Atualização opcional CEISC × ASCEND:** a agenda de 83 dias (01/12/2026 a 21/02/2027) está disponível no painel **Dados e backup → Ativar cronograma 83 dias — início 01/12**. Depois de clicar, o aluno confirma a ativação neste navegador. **Nenhum registro local é apagado automaticamente**: XP, evidências, notas, PDFs vinculados e planos anteriores são preservados, com backup pré-ativação. Recomenda-se exportar também um backup JSON na própria página.
+
+Metas previstas, não realizadas: **227h, 30 oficinas, 85 discursivas avulsas A/B e 10 simulados integrais (mais 40 discursivas)**; 12 sábados sem carga obrigatória. **Revisão Turbo:** 22–27/02/2027. **Prova-alvo:** 28/02/2027.
+
+**Fontes:** novo cronograma CEISC recebido em 30/11 contém apenas nove páginas e abrange aulas de 03/12 a 10/01, sem enunciados ou espelhos dos 100 exercícios e dos simulados. Missões pendentes precisam ter fonte vinculada antes da execução; não há gabaritos no JSON público.
+
+**Administrativo:** aluno confirmou pedido de reaproveitamento e boleto emitido, pagamento/homologação ainda pendentes (acompanhar no portal oficial).
+
+[Relatório de auditoria e 83 datas](docs/auditoria-ceisc-integracao-83-dias.md).
+
+---
+
 # SYSTEM // ASCEND — OAB 48 · V3 + roteiro executável V1.2
 
 ## TEMPORADA REPROGRAMADA (NOV/2026 A FEV/2027) — 105 DIAS / 300 HORAS

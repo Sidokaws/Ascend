@@ -9,7 +9,7 @@ const hh=mins=>Math.floor(mins/60)+'h'+String(mins%60).padStart(2,'0');
 const esc=v=>safe(String(v??''));
 const isAnswerKey=v=>/padr[aã]o.{0,25}resposta|gabarito|espelho|resolu[cç][aã]o/i.test(String(v||''));
 function calendarBudget(day){
- if(plan?.schema_version==='2.3-105')return {minutes:Number(day.planned_minutes),type:day.weekday==='sábado'?'descanso':day.expected_simulados?'simulado':day.weekday==='domingo'?'revisao':day.expected_offices?'peca':'regular'};
+ if(['2.3-105','2.4-83'].includes(plan?.schema_version))return {minutes:Number(day.planned_minutes),type:day.weekday==='sábado'?'descanso':day.expected_simulados?'simulado':day.weekday==='domingo'?'revisao':day.expected_offices?'peca':'regular'};
  const wd=day.weekday,w=Number(day.week);
  if(wd==='sábado')return {minutes:0,type:'descanso'};
  if(wd==='domingo')return TEST_WEEKS.has(w)?{minutes:300,type:'simulado'}:{minutes:120,type:'revisao'};
@@ -18,7 +18,7 @@ function calendarBudget(day){
 }
 function missionsFor(day,budget){
  if(budget.type==='descanso')return [];
- if(plan?.schema_version==='2.3-105')return plan.missions.filter(m=>m.date===day.date);
+ if(['2.3-105','2.4-83'].includes(plan?.schema_version))return plan.missions.filter(m=>m.date===day.date);
  if(budget.type==='revisao'&&Number(day.week)>2){
   const id='REV-DOM-'+day.date.replace(/-/g,'');
   return state.missions[id]?[state.missions[id]]:[{id,title:'Revisão escrita das seis peças prioritárias',duration_min:120,type:'revisao_otimizada',step_by_step:[
@@ -36,7 +36,7 @@ function sourceList(m,step){
  return '<ul class="exe-sources">'+source.map(f=>'<li>'+esc(f.arquivo)+(Array.isArray(f.paginas)?' • pp. '+esc(f.paginas[0])+'–'+esc(f.paginas[1]??f.paginas[0]):'')+'</li>').join('')+'</ul>';
 }
 function activityTitle(m,day){
- if(m.type!=='correcao'||plan?.schema_version==='2.3-105')return m.title;
+ if(m.type!=='correcao'||['2.3-105','2.4-83'].includes(plan?.schema_version))return m.title;
  const piece=plan.missions.find(x=>x.date===day.date&&['peca_completa','treino_guiado_peca'].includes(x.type));
  if(!piece)return 'Correção vinculada à produção deste dia — conferir atividade';
  const type=String(piece.title||'peça').replace(/^(Oficina guiada de|Treino progressivo de)\s+/i,'').replace(/\s+[—–]\s+.*$/,'');
@@ -70,7 +70,7 @@ function renderDayPlan(){
  if(budget.type==='descanso'){
   target.innerHTML='<section class="exe-guide"><span class="eyebrow">ROTEIRO DO DIA • DESCANSO</span><p>Hoje não há tarefa obrigatória, prova ou revisão acumulada.</p></section>';return;
  }
- const newer=plan.schema_version==='2.3-105';
+ const newer=['2.3-105','2.4-83'].includes(plan.schema_version);
  const counted=base.reduce((sum,m)=>sum+Number(m.duration_min||0),0),additional=newer?0:budget.type==='peca'?15:budget.type==='regular'&&day.weekday==='segunda-feira'&&TEST_WEEKS.has(Number(day.week)-1)?45:0;
  // Days after a simulated exam already use 180-min base + 45-min triage.
  const total=counted+additional;

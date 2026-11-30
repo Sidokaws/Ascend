@@ -6,8 +6,8 @@ const ESPECIALIDADES=['Apelação','Memoriais','Resposta à Acusação','RESE','
 const formatPoints=n=>Number(n||0).toFixed(2).replace('.',',');
 function st(){if(!state.adendo2510||typeof state.adendo2510!=='object')state.adendo2510={};const a=state.adendo2510;a.discursive=a.discursive||{};a.exposure=a.exposure||{};a.audits=a.audits||{};a.writingStages=a.writingStages||{};return a}
 function actionCount(type){return plan?.missions?.filter(m=>m.type===type).length||0}
-function officialSim(s){return plan?.schema_version==='2.3-105'?plan.simulations.some(x=>x.id===s.id&&x.date===s.date):ACTIVE_WEEKS.has(Number(s.week))}
-function sampleStatus(id){return st().exposure[(plan?.schema_version==='2.3-105'?'105-':'')+id]||'pendente'}
+function officialSim(s){return ['2.3-105','2.4-83'].includes(plan?.schema_version)?plan.simulations.some(x=>x.id===s.id&&x.date===s.date):ACTIVE_WEEKS.has(Number(s.week))}
+function sampleStatus(id){return st().exposure[(plan?.schema_version==='2.4-83'?'83-':plan?.schema_version==='2.3-105'?'105-':'')+id]||'pendente'}
 function htmlEscape(value){return safe(String(value??''))}
 function sourceSim(s){
 const pkg=plan.simulation_packages?.[s.id]||Object.values(plan.simulation_packages||{}).find(x=>x.id===s.id||x.data===s.date);
@@ -16,7 +16,7 @@ const prev=caseId?plan.missions.filter(m=>m.date<s.date&&m.piece_case_id===caseI
 return {caseId,prev};
 }
 function scoreProgress(){
-const exams=(state.grades||[]).filter(g=>(plan?.schema_version!=='2.3-105'||g.plan_schema==='2.3-105')&&g.type==='Simulado'&&g.confirmed&&g.complete&&g.is_full_piece&&officialSim(plan.simulations.find(s=>s.id===(g.simId||g.topic))||{week:0})&&sampleStatus(g.simId||g.topic)==='primeiro');
+const exams=(state.grades||[]).filter(g=>(!['2.3-105','2.4-83'].includes(plan?.schema_version)||g.plan_schema===plan.schema_version)&&g.type==='Simulado'&&g.confirmed&&g.complete&&g.is_full_piece&&officialSim(plan.simulations.find(s=>s.id===(g.simId||g.topic))||{week:0})&&sampleStatus(g.simId||g.topic)==='primeiro');
 const chosen=[...new Map(exams.map(g=>[g.simId||g.topic,g])).values()].sort((a,b)=>a.date.localeCompare(b.date));
 let streak=0;for(let i=chosen.length-1;i>=0;i--){const g=chosen[i];if(!Array.isArray(g.question_scores)||g.question_scores.length!==4)break;const total=Number(g.score)+g.question_scores.reduce((n,x)=>n+Number(x.score||0),0);if(total>=7.5)streak++;else break}
 return {streak,completed:chosen.length};
@@ -28,13 +28,13 @@ const saved=st().audits[week],missions=plan.missions.filter(m=>Number(m.week)===
 const done=missions.filter(m=>state.missions[m.id]?.validated===true).length;
 const lastPiece=(state.grades||[]).filter(g=>g.type==='Peça'&&g.confirmed).sort((a,b)=>b.date.localeCompare(a.date))[0];
 const due=typeof reviews==='function'?reviews().filter(x=>x.date<=today()&&!state.reviewDone?.[x.key]).length:0;
-el.innerHTML='<div class="adendo-box"><div class="eyebrow">ADENDO DE EXECUÇÃO • 25/10/2026</div><h3>Prioridade, evidência e revisão sem aumentar as 335h</h3>'
+el.innerHTML='<div class="adendo-box"><div class="eyebrow">ADENDO DE EXECUÇÃO • 25/10/2026</div><h3>Prioridade, evidência e revisão sem inflar a carga do plano ativo</h3>'
 +'<p>Objetivo flexível: <b>aproximadamente 73%</b> das oportunidades escritas nas seis grandes famílias e <b>27%</b> nas demais medidas. Não é previsão de probabilidade. Nenhuma atividade do plano-base foi removida.</p>'
 +'<p>Materiais: slides, PDFs, modelos e Vade Mecum CEISC. Videoaulas somente para dúvidas pontuais; sem recomendação de recompra do curso nesta etapa.</p>'
 +'<p><b>Prontidão em simulados de primeiro contato:</b> '+prog.streak+' resultado(s) consecutivo(s) ≥ 7,5/10 com notas por questão; objetivo interno de três. Não equivale à garantia de aprovação.</p>'
-+'<div class="adendo-alert"><b><span aria-hidden="true">◈</span> REAPROVEITAMENTO OAB 48</b><p>Edital complementar previsto para <b>12/11/2026</b>. Inscrição prevista de <b>23 a 30/11/2026</b>, sujeita a mudanças. Verifique edital e condições no <a href="https://examedeordem.oab.org.br/Calendario" target="_blank" rel="noopener noreferrer">calendário oficial da OAB</a>. Conferir também materiais permitidos antes dos simulados finais.</p></div>'
++'<div class="adendo-alert"><b><span aria-hidden="true">◈</span> REAPROVEITAMENTO OAB 48</b><p>Pedido de reaproveitamento e boleto emitido, conforme informação do aluno. <b>Pagamento e homologação ainda pendentes.</b> Verifique a situação e as condições no <a href="https://examedeordem.oab.org.br/Calendario" target="_blank" rel="noopener noreferrer">calendário oficial da OAB</a>. Conferir também materiais permitidos antes dos simulados finais.</p></div>'
 +'<div class="adendo-audit"><h4>Auditoria semanal de cobertura (sem pontuação automática)</h4>'
-+'<label for="adendoWeek">Semana a verificar</label><select id="adendoWeek">'+Array.from({length:17},(_,i)=>'<option value="'+(i+1)+'" '+(week===i+1?'selected':'')+'>Semana '+(i+1)+'</option>').join('')+'</select>'
++'<label for="adendoWeek">Semana a verificar</label><select id="adendoWeek">'+Array.from({length:plan?.schema_version==='2.4-83'?12:17},(_,i)=>'<option value="'+(i+1)+'" '+(week===i+1?'selected':'')+'>Semana '+(i+1)+'</option>').join('')+'</select>'
 +'<p class="muted small" id="adendoAuditStats">Semana '+week+': '+done+'/'+missions.length+' missões-base validadas; última peça corrigida: '+htmlEscape(lastPiece?.topic||'nenhuma')+'; revisões vencidas sem registro: '+due+'.</p>'
 +'<label for="adendoAuditText">Conferência: peças/modalidades, TBFP, fundamentos e prazo, itens A/B, erros D+1/7/15/30, ineditismo dos enunciados e faltas priorizadas</label>'
 +'<textarea id="adendoAuditText" placeholder="Anote o que foi verificado, lacunas, prioridades e como remanejar sem empilhar...">'+htmlEscape(saved?.notes||'')+'</textarea>'
@@ -45,7 +45,7 @@ function renderSim(){
 const el=$('addendumSims');if(!el||!plan)return;
 const sessions=plan.simulations.filter(officialSim);
 el.innerHTML='<div class="adendo-box"><h3>Primeiro contato ou revisão? (10 simulados obrigatórios)</h3>'
-+'<p>Caso anteriormente agendado não significa caso já resolvido. O rótulo depende do que você efetivamente viu ou corrigiu. Não confundir os 15 pacotes arquivados da V1.2 com as dez provas da V2.1.</p>'
++'<p>Caso anteriormente agendado não significa caso já resolvido. O rótulo depende do que você efetivamente viu ou corrigiu. Não confundir os 15 pacotes arquivados da V1.2 com as dez provas do calendário atualmente ativo.</p>'
 +sessions.map(s=>{
 const source=sourceSim(s),already=source.prev.length>0,actual=source.prev.some(m=>!!state.missions[m.id]?.evidence);
 return '<div class="adendo-sim"><b>'+htmlEscape(s.id)+'</b> · '+format(s.date)+' · Caso '+htmlEscape(source.caseId||'a confirmar')
@@ -134,7 +134,7 @@ previousValidate(e);
 function bind(){
 document.addEventListener('change',e=>{
 const field=e.target.closest('[data-adendo-exposure]');
-if(field){st().exposure[(plan?.schema_version==='2.3-105'?'105-':'')+field.dataset.adendoExposure]=field.value;save();render();return}
+if(field){st().exposure[(plan?.schema_version==='2.4-83'?'83-':plan?.schema_version==='2.3-105'?'105-':'')+field.dataset.adendoExposure]=field.value;save();render();return}
 const stage=e.target.closest('[data-adendo-stage]');
 if(stage){st().writingStages[stage.dataset.adendoStage]=stage.value;save();notify('Etapa declarada e salva. Domínio depende de produção e correção.');return}
 const weekly=e.target.closest('#adendoWeek');if(weekly){

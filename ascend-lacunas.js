@@ -22,7 +22,7 @@ const themes=[
 ];
 const original=render;
 render=function(){
- original();if(!plan||plan.schema_version==='2.3-105')return;
+ original();if(!plan||['2.3-105','2.4-83'].includes(plan.schema_version))return;
  const day=getDay(selectedDate);if(day?.weekday!=='sexta-feira')return;
  const [title,instruction,source]=themes[day.week-1]||[];
  if(!title)return;

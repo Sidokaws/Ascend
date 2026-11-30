@@ -40,7 +40,7 @@ function recall(piece){
  return 'destinatário, fundamento, estrutura e pedidos desta mesma medida';
 }
 function makeQualityPlan(){
- if(plan.schema_version==='2.3-105')return []; // as 30 retests and 10 corrections are already explicit missions
+ if(['2.3-105','2.4-83'].includes(plan.schema_version))return []; // as 30 retests and 10 corrections are already explicit missions
  const entries=[],corrections=plan.missions.filter(m=>m.type==='correcao'),sims=plan.simulations;
  corrections.forEach(c=>{
  const prior=pieceForCorrection(c),piece=actualPieceName(prior),caseId=prior?.piece_case_id||'não identificado';
@@ -108,7 +108,7 @@ function qualityContext(){
  +[['nao_informado','Não informado'],['primeiro_contato','Nunca resolvi — primeiro contato'],['ja_resolvido','Já resolvi — revisão'],['repetido_corrigido','Já corrigi — reteste']].map(([value,label])=>'<option value="'+value+'" '+((state.exposureRecords?.[id]||'nao_informado')===value?'selected':'')+'>'+label+'</option>').join('')+'</select></div>').join('')+'</details>';
 }
 function qualityList(){
- if(plan.schema_version==='2.3-105'){
+ if(['2.3-105','2.4-83'].includes(plan.schema_version)){
  $('qualitySlots').innerHTML='<div class="notice"><b>Plano vigente: 300 horas.</b> As 30 oficinas já incluem 45 min de correção e 15 min de reteste da mesma peça, e as dez correções pós-simulado já constam nas segundas-feiras correspondentes. Não são atividades adicionais. Abra o dia no calendário para executar cada etapa.</div>';
  return;
  }
@@ -119,7 +119,7 @@ function qualityList(){
  +(completed(s)?'<p class="item-meta">Produção refeita: '+qesc(state.qualityRecords[s.id].evidence)+'</p>':retestButton(s))+'</div>').join('')+'</div>';
 }
 function daySection(){
- if(plan?.schema_version==='2.3-105'||!qualitySchedule)return;
+ if(['2.3-105','2.4-83'].includes(plan?.schema_version)||!qualitySchedule)return;
  const todays=qualitySchedule.filter(s=>s.date===selectedDate);
  if(!todays.length)return;
  const container=$('dailyMissions');
@@ -140,7 +140,7 @@ function log(id){
 }
 const mainRender=render;
 render=function(){mainRender();if(!plan)return;if(!qualitySchedule||state.qualityPlanSchema!==plan.schema_version){ensure();state.qualityPlanSchema=plan.schema_version;}qualityContext();qualityList();daySection();
- if(plan.schema_version==='2.3-105'){
+ if(['2.3-105','2.4-83'].includes(plan.schema_version)){
  const guidance=$('qualityExamRules');
  if(guidance){
   guidance.innerHTML=guidance.innerHTML.replace('Janela SIM-15 do plano original: convertido em revisão final de 2h, sem prova completa no domingo anterior à Revisão Turbo. Não agendar correção na Revisão Turbo a partir de 22/02.','Na nova agenda, 21/02 é revisão final de 2h. As dez provas integrais terminam em 14/02; a Revisão Turbo começa em 22/02.').replace('Último domingo, 21/02','Semana final, 21/02');

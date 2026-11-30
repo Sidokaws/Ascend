@@ -6,8 +6,8 @@ const ESPECIALIDADES=['Apelação','Memoriais','Resposta à Acusação','RESE','
 const formatPoints=n=>Number(n||0).toFixed(2).replace('.',',');
 function st(){if(!state.adendo2510||typeof state.adendo2510!=='object')state.adendo2510={};const a=state.adendo2510;a.discursive=a.discursive||{};a.exposure=a.exposure||{};a.audits=a.audits||{};a.writingStages=a.writingStages||{};return a}
 function actionCount(type){return plan?.missions?.filter(m=>m.type===type).length||0}
-function officialSim(s){return plan?.schema_version==='2.3-105'?plan.simulations.some(x=>x.id===s.id&&x.date===s.date):ACTIVE_WEEKS.has(Number(s.week))}
-function sampleStatus(id){return st().exposure[(plan?.schema_version==='2.3-105'?'105-':'')+id]||'pendente'}
+function officialSim(s){return ['2.3-105','2.4-83'].includes(plan?.schema_version)?plan.simulations.some(x=>x.id===s.id&&x.date===s.date):ACTIVE_WEEKS.has(Number(s.week))}
+function sampleStatus(id){return st().exposure[(plan?.schema_version==='2.4-83'?'83-':plan?.schema_version==='2.3-105'?'105-':'')+id]||'pendente'}
 function htmlEscape(value){return safe(String(value??''))}
 function sourceSim(s){
 const pkg=plan.simulation_packages?.[s.id]||Object.values(plan.simulation_packages||{}).find(x=>x.id===s.id||x.data===s.date);
@@ -16,7 +16,7 @@ const prev=caseId?plan.missions.filter(m=>m.date<s.date&&m.piece_case_id===caseI
 return {caseId,prev};
 }
 function scoreProgress(){
-const exams=(state.grades||[]).filter(g=>(plan?.schema_version!=='2.3-105'||g.plan_schema==='2.3-105')&&g.type==='Simulado'&&g.confirmed&&g.complete&&g.is_full_piece&&officialSim(plan.simulations.find(s=>s.id===(g.simId||g.topic))||{week:0})&&sampleStatus(g.simId||g.topic)==='primeiro');
+const exams=(state.grades||[]).filter(g=>(!['2.3-105','2.4-83'].includes(plan?.schema_version)||g.plan_schema==='2.3-105')&&g.type==='Simulado'&&g.confirmed&&g.complete&&g.is_full_piece&&officialSim(plan.simulations.find(s=>s.id===(g.simId||g.topic))||{week:0})&&sampleStatus(g.simId||g.topic)==='primeiro');
 const chosen=[...new Map(exams.map(g=>[g.simId||g.topic,g])).values()].sort((a,b)=>a.date.localeCompare(b.date));
 let streak=0;for(let i=chosen.length-1;i>=0;i--){const g=chosen[i];if(!Array.isArray(g.question_scores)||g.question_scores.length!==4)break;const total=Number(g.score)+g.question_scores.reduce((n,x)=>n+Number(x.score||0),0);if(total>=7.5)streak++;else break}
 return {streak,completed:chosen.length};
@@ -134,7 +134,7 @@ previousValidate(e);
 function bind(){
 document.addEventListener('change',e=>{
 const field=e.target.closest('[data-adendo-exposure]');
-if(field){st().exposure[(plan?.schema_version==='2.3-105'?'105-':'')+field.dataset.adendoExposure]=field.value;save();render();return}
+if(field){st().exposure[(plan?.schema_version==='2.4-83'?'83-':plan?.schema_version==='2.3-105'?'105-':'')+field.dataset.adendoExposure]=field.value;save();render();return}
 const stage=e.target.closest('[data-adendo-stage]');
 if(stage){st().writingStages[stage.dataset.adendoStage]=stage.value;save();notify('Etapa declarada e salva. Domínio depende de produção e correção.');return}
 const weekly=e.target.closest('#adendoWeek');if(weekly){

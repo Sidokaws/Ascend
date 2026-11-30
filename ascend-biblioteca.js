@@ -225,7 +225,7 @@
    if(m.date!==date)continue;
    for(const step of m.step_by_step||[])for(const f of step.fontes||[])add(f.arquivo,f.paginas?.[0]||1,'Missão');
   }
-  const reading=plan.schema_version==='2.3-105'?null:state?.missions?.['LEIT-'+date.replace(/-/g,'')];
+  const reading=['2.3-105','2.4-83'].includes(plan.schema_version)?null:state?.missions?.['LEIT-'+date.replace(/-/g,'')];
   for(const f of reading?.sources_detailed||[])add(f.arquivo,f.paginas?.[0]||1,'Trilha teórica');
   return results.slice(0,MAX_DAY);
  }
@@ -263,7 +263,7 @@
    +'<p class="pdf-note">Espelhos e gabaritos não são liberados nesta área antes da tentativa.</p></div>';
  }
  function theoryButtons(){
-  if(plan?.schema_version==='2.3-105')return;
+  if(['2.3-105','2.4-83'].includes(plan?.schema_version))return;
   const rows=$pdf('theorySchedule')?.querySelectorAll?.('.theory-row')||[];
   const planned=plan?.days?.filter(d=>d.weekday!=='sábado'&&d.weekday!=='domingo')||[];
   rows.forEach((row,i)=>{

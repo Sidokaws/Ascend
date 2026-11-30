@@ -141,7 +141,7 @@ recordGrade=function(e){
 function events(){
  I('activatePlan105')?.addEventListener('click',()=>{
   const cached=localStorage.getItem(PLAN_KEY);
-  if(cached&&!initialSchema()){
+  if(cached&&plan?.schema_version!=='2.3-105'){
    if(confirm('Reativar o plano de 105 dias já validado neste navegador? Os dados antigos serão preservados.')){
     try{validate(JSON.parse(cached));localStorage.setItem(ACTIVE_KEY,'105');location.reload()}catch(e){notify('Plano armazenado inválido: '+e.message)}
    }

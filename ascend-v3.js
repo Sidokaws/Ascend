@@ -24,12 +24,20 @@ old.missions.forEach(m=>{if(!m.id.startsWith('seed')||m.done){const id='v2-'+m.i
 state.legacyImported=true;save();
 }
 function mergePlan(data){
-const newPlan=data?.schema_version==='2.3-105';
+const is83=data?.schema_version==='2.4-83';
+const newPlan=['2.3-105','2.4-83'].includes(data?.schema_version);
 if(newPlan){
- if(data.days?.length!==105||data.missions?.length!==276||data.simulations?.length!==10||
+ if(is83){
+  if(data.days?.length!==83||data.simulations?.length!==10||data.date_start!=='2026-12-01'||
+    data.date_training_end!=='2027-02-21'||data.missions?.reduce((n,m)=>n+Number(m.duration_min||0),0)!==13620||
+    data.missions?.filter(m=>m.type==='treino_guiado_peca').length!==30||
+    data.missions?.filter(m=>m.type==='discursiva').length!==85||
+    data.missions?.filter(m=>m.type==='simulado_completo').length!==10)
+   throw Error('Plano de 83 dias incompleto ou carga horária divergente');
+ }else if(data.days?.length!==105||data.missions?.length!==276||data.simulations?.length!==10||
   data.date_start!=='2026-11-09'||data.date_training_end!=='2027-02-21'||
   data.missions.reduce((n,m)=>n+Number(m.duration_min||0),0)!==18000)
- throw Error('Plano de 105 dias incompleto ou carga horária divergente');
+  throw Error('Plano de 105 dias incompleto ou carga horária divergente');
 }else if(!data||data.days?.length!==119||data.missions?.length!==274||
  Object.keys(data.question_catalog||{}).length!==100||Object.keys(data.piece_case_catalog||{}).length!==27||
  Object.keys(data.simulation_packages||{}).length!==15)throw Error('Plano v1.2 incompleto ou divergente');
@@ -37,7 +45,7 @@ if(state.migration_disabled===true&&!newPlan){plan=data;selectedDate=data.days.s
 const schema=data.schema_version;
 if(state.plan_version!==schema){
 try{
-const key=newPlan?'ascendOab48V3_Backup_105_20261109':'ascendOab48V3_PreMigration_v12';
+const key=is83?'ascendOab48V3_Backup_83_20261201':newPlan?'ascendOab48V3_Backup_105_20261109':'ascendOab48V3_PreMigration_v12';
 if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({savedAt:new Date().toISOString(),state}));
 }catch(e){notify('Backup automático local indisponível: exporte seus dados antes de continuar.');}
 }
@@ -62,14 +70,20 @@ if(newPlan&&state.sourceBindings105){
   m.source_pending=false;m.source_page=Number(b.page);m.case_status='enunciado_verificado_pelo_usuario';
  }
 }
+if(is83&&state.sourceBindings83){
+ for(const [id,b] of Object.entries(state.sourceBindings83)){
+  const m=state.missions[id];if(!m||!b?.reference)continue;
+  m.source=b.reference;m.source_pending=false;m.case_status='referencia_informada_pelo_usuario';
+ }
+}
 state.plan_version=schema;
 plan=data;selectedDate=data.days.some(d=>d.date===state.selectedDate)?state.selectedDate:(data.days.some(d=>d.date===today())?today():data.date_start);
 state.selectedDate=selectedDate;monthView=new Date(Number(selectedDate.slice(0,4)),Number(selectedDate.slice(5,7))-1,1);save();
 }
 function missions(){return Object.values(state.missions)}
 function dayMissions(date){
-const ids=plan?.schema_version==='2.3-105'?new Set(plan.missions.map(m=>m.id)):null;
-return missions().filter(m=>m.date===date&&(!ids||ids.has(m.id)||m.id.startsWith('custom-'))&&m.type!=='leitura_teorica'&&m.theory_archived!==true).sort((a,b)=>plan?.schema_version==='2.3-105'?plan.missions.findIndex(x=>x.id===a.id)-plan.missions.findIndex(x=>x.id===b.id):a.id.localeCompare(b.id));
+const ids=['2.3-105','2.4-83'].includes(plan?.schema_version)?new Set(plan.missions.map(m=>m.id)):null;
+return missions().filter(m=>m.date===date&&(!ids||ids.has(m.id)||m.id.startsWith('custom-'))&&m.type!=='leitura_teorica'&&m.theory_archived!==true).sort((a,b)=>['2.3-105','2.4-83'].includes(plan?.schema_version)?plan.missions.findIndex(x=>x.id===a.id)-plan.missions.findIndex(x=>x.id===b.id):a.id.localeCompare(b.id));
 }
 function numValid(s=state){return Object.values(s.missions||{}).filter(m=>m.validated===true).length}
 function validGrades(type,s=state){return (s.grades||[]).filter(g=>g.type===type&&g.confirmed===true)}
@@ -105,7 +119,7 @@ if(!plan)return;
 const inf=levelInfo();const rank=rankFor(inf.level);
 setText('globalRank','RANK '+rank);setText('introFooter','PLAYER: WESLEY  |  RANK '+rank+'  |  A JORNADA COMEÇA AQUI');setText('heroRank',rank);setText('heroXp',totalXp().toLocaleString('pt-BR')+' XP');setText('heroLevel','LV '+String(inf.level).padStart(2,'0'));
 $('heroXpBar').style.width=Math.min(100,inf.current/inf.needed*100)+'%';
-const v105=plan.schema_version==='2.3-105';
+const v105=['2.3-105','2.4-83'].includes(plan.schema_version);
 const doneActive=v105?plan.missions.filter(m=>state.missions[m.id]?.validated===true).length:numValid();
 setText('statMissions',doneActive+' / '+plan.missions.length);
 setText('statPieces',pieceCount()+' / '+(v105?40:45));
@@ -125,7 +139,7 @@ if(state.timer?.missionId)$('timerMission').value=state.timer.missionId;
 function renderCalendar(){
 const y=monthView.getFullYear(),m=monthView.getMonth();setText('calMonth',monthView.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).toUpperCase());
 let html=['D','S','T','Q','Q','S','S'].map(d=>'<div class="cal-heading">'+d+'</div>').join('');const start=new Date(y,m,1).getDay();for(let i=0;i<start;i++)html+='<div class="cal-day empty"></div>';
-const days=new Date(y,m+1,0).getDate();for(let d=1;d<=days;d++){const iso=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');const record=getDay(iso);const task=dayMissions(iso);const reading=plan.schema_version==='2.3-105'?null:state.missions['LEIT-'+iso.replace(/-/g,'')];const all=task.length>0&&task.every(a=>a.validated===true)&&(!reading||reading.validated===true);html+='<button class="cal-day '+(record?.mode==='Descanso'?'rest ':'')+(selectedDate===iso?'selected ':'')+(all?'done-day':'')+'" data-date="'+iso+'" '+(!record?'disabled':'')+'>'+d+(record?.mode==='Descanso'?'<span class="muted tiny">DESC</span>':task.length?'<span class="tiny muted">'+task.filter(a=>a.validated).length+'/'+task.length+' missões</span>':'')+(record?.mode!=='Descanso'&&task.length?'<span class="dot"></span>':'')+'</button>'} $('calGrid').innerHTML=html;
+const days=new Date(y,m+1,0).getDate();for(let d=1;d<=days;d++){const iso=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');const record=getDay(iso);const task=dayMissions(iso);const reading=['2.3-105','2.4-83'].includes(plan.schema_version)?null:state.missions['LEIT-'+iso.replace(/-/g,'')];const all=task.length>0&&task.every(a=>a.validated===true)&&(!reading||reading.validated===true);html+='<button class="cal-day '+(record?.mode==='Descanso'?'rest ':'')+(selectedDate===iso?'selected ':'')+(all?'done-day':'')+'" data-date="'+iso+'" '+(!record?'disabled':'')+'>'+d+(record?.mode==='Descanso'?'<span class="muted tiny">DESC</span>':task.length?'<span class="tiny muted">'+task.filter(a=>a.validated).length+'/'+task.length+' missões</span>':'')+(record?.mode!=='Descanso'&&task.length?'<span class="dot"></span>':'')+'</button>'} $('calGrid').innerHTML=html;
 const day=getDay(selectedDate);setText('calDayTitle',day?format(day.date)+' • '+day.topic:'Selecione um dia do plano');
 $('calDayDetails').innerHTML=day?'<p class="muted">'+safe(day.weekday)+' · Semana '+day.week+' · '+safe(day.phase)+'</p><p><span class="tag">'+safe(day.mode)+'</span> &nbsp; '+day.planned_hours+' horas planejadas</p><p class="muted">'+safe(day.notes||'')+'</p><hr><b>Atividades do dia</b>'+dayMissions(day.date).map(m=>'<p class="muted">• '+safe(m.title)+'</p>').join('')+'<details><summary>Referências (fornecidas no plano)</summary><p class="muted">'+safe(day.source||'')+'</p></details>':'';
 }
@@ -143,7 +157,7 @@ const a=state.grades.filter(g=>g.type===type).slice().sort((x,y)=>String(y.date)
 return a.map(g=>'<div class="item"><div class="section-head"><b class="small">'+safe(g.topic)+'</b><span class="tag '+(g.confirmed?'green':'amber')+'">'+safe(g.score)+'/'+safe(g.max)+'</span></div><div class="item-meta">'+format(g.date)+' · '+safe(g.basis||'Pedagógica')+(g.imported?' · Importado (não homologado)':'')+'</div><p class="item-meta">'+safe(g.feedback||'')+'</p></div>').join('')||'<div class="empty">Nenhuma correção registrada.</div>';
 }
 function renderSims(){
-$('simList').innerHTML=plan.simulations.map(s=>{const grade=validGrades('Simulado').find(g=>(plan.schema_version!=='2.3-105'||g.plan_schema==='2.3-105')&&(g.simId===s.id||g.topic===s.id));const completed=grade?.complete===true&&grade?.is_full_piece===true;return '<div class="item"><div class="section-head"><b>'+safe(s.id)+' · '+format(s.date)+'</b><span class="tag '+(completed?'green':'amber')+'">'+(completed?'Corrigido':'Condicional')+'</span></div><div class="item-meta">Semana '+s.week+' • peça-surpresa + 4 discursivas • 300 min</div><div class="item-actions"><button class="btn small-btn" data-date-go="'+s.date+'">Consultar missão</button><button class="btn small-btn" data-eval="Simulado" data-topic="'+safe(s.id)+'">Registrar resultado</button></div></div>'}).join('');$('simHistory').innerHTML=gradeHistory('Simulado');
+$('simList').innerHTML=plan.simulations.map(s=>{const grade=validGrades('Simulado').find(g=>(!['2.3-105','2.4-83'].includes(plan.schema_version)||g.plan_schema===plan.schema_version)&&(g.simId===s.id||g.topic===s.id));const completed=grade?.complete===true&&grade?.is_full_piece===true;return '<div class="item"><div class="section-head"><b>'+safe(s.id)+' · '+format(s.date)+'</b><span class="tag '+(completed?'green':'amber')+'">'+(completed?'Corrigido':'Condicional')+'</span></div><div class="item-meta">Semana '+s.week+' • peça-surpresa + 4 discursivas • 300 min</div><div class="item-actions"><button class="btn small-btn" data-date-go="'+s.date+'">Consultar missão</button><button class="btn small-btn" data-eval="Simulado" data-topic="'+safe(s.id)+'">Registrar resultado</button></div></div>'}).join('');$('simHistory').innerHTML=gradeHistory('Simulado');
 }
 function addDays(date,days){const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+days);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function reviews(){
@@ -256,7 +270,9 @@ async function init(){
 migrateV2();setupEvents();setText('clockDate',new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase());$('customForm').elements.date.value=today();
 try{
  let content=null;
- if(localStorage.getItem(PLAN105_ACTIVE)==='105'){
+ if(localStorage.getItem(PLAN105_ACTIVE)==='83'){
+  try{content=JSON.parse(localStorage.getItem('ascendOab48Plan83_v24')||'null')}catch{content=null}
+ }else if(localStorage.getItem(PLAN105_ACTIVE)==='105'){
   try{content=JSON.parse(localStorage.getItem(PLAN105_KEY)||'null')}catch{content=null}
  }
  if(content){mergePlan(content);}
